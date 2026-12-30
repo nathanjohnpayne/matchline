@@ -14,9 +14,9 @@
 # This wrapper checks several common install paths in order:
 #
 #   1. $JAVA_HOME if already set + functional.
-#   2. Homebrew's `openjdk@21` (the Firebase emulator's pinned
-#      target as of 2026).
-#   3. Homebrew's unversioned `openjdk` (latest LTS).
+#   2. Homebrew's `openjdk@25` (firebase-tools 16+ refuses any
+#      Java older than 25; 25 also works with firebase-tools 15).
+#   3. Homebrew's unversioned `openjdk` (latest release).
 #   4. `java` on PATH (Linux apt-installed openjdk-jre, manual
 #      installs, sdkman managed JVMs, etc.). cursor caught the
 #      original wrapper's gap on PR #125 — without this step,
@@ -63,13 +63,13 @@ resolve_java_home() {
     return 0
   fi
 
-  # 2 + 3. Homebrew openjdk. Prefer pinned major version 21
-  # (Firebase emulator's target as of 2026-04). Fall back to
-  # the unversioned formula. Skipped silently if `brew` isn't
+  # 2 + 3. Homebrew openjdk. Prefer pinned major version 25
+  # (firebase-tools 16 requires Java 25+). Fall back to the
+  # unversioned formula. Skipped silently if `brew` isn't
   # on PATH (Linux runners, dev containers without homebrew).
   if command -v brew >/dev/null 2>&1; then
     local brew_prefix
-    for formula in openjdk@21 openjdk; do
+    for formula in openjdk@25 openjdk; do
       if brew_prefix=$(brew --prefix "$formula" 2>/dev/null) && is_working_java "$brew_prefix"; then
         echo "$brew_prefix"
         return 0
@@ -134,23 +134,24 @@ else
   cat >&2 <<'EOF'
 ERROR: no working Java runtime found for the Firestore emulator.
 
-The Firebase Firestore emulator requires Java.
+The Firebase Firestore emulator requires Java 25 or newer
+(firebase-tools 16+ refuses older JDKs).
 
 macOS:
 
-  brew install openjdk@21
+  brew install openjdk@25
 
   After install, verify:
 
-    brew --prefix openjdk@21
-    $(brew --prefix openjdk@21)/bin/java -version
+    brew --prefix openjdk@25
+    $(brew --prefix openjdk@25)/bin/java -version
 
   You do NOT need to symlink it into /Library/Java/JavaVirtualMachines/
   — this wrapper picks it up from Homebrew's prefix automatically.
 
 Linux (Debian/Ubuntu):
 
-  sudo apt-get install -y openjdk-21-jre-headless
+  sudo apt-get install -y openjdk-25-jre-headless
 
   After install, verify:
 
